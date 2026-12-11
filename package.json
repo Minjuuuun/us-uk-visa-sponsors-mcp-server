@@ -1,0 +1,39 @@
+{
+  "name": "us-uk-visa-sponsors-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for US H-1B sponsor filings and salaries, UK licensed visa sponsors, and Canada, US and UK processing times via Apify.",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "us-uk-visa-sponsors-mcp": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test_smoke.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "apify",
+    "immigration",
+    "h1b",
+    "visa-sponsors",
+    "processing-times",
+    "claude",
+    "cursor"
+  ],
+  "author": "kdata-works",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Minjuuuun/us-uk-visa-sponsors-mcp-server.git"
+  },
+  "homepage": "https://apify.com/kdata-works",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
