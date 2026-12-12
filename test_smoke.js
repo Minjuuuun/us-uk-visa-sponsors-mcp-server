@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
+import { readFileSync } from "node:fs";
+
 const serverName = "us-uk-visa-sponsors-mcp-server";
 const catalogName = "list_visa_tools";
 const cases = [
@@ -37,34 +39,6 @@ const cases = [
     }
   },
   {
-    "name": "search_uk_visa_sponsors",
-    "actor": "kdata-works~uk-visa-sponsors-register-scraper",
-    "keys": [
-      "register",
-      "towns",
-      "counties",
-      "routes",
-      "ratings",
-      "nameKeywords",
-      "onlyNew",
-      "includeRemoved",
-      "trackChanges",
-      "matchCompaniesHouse",
-      "maxCompaniesHouseLookups",
-      "maxItems"
-    ],
-    "args": {
-      "register": "workers",
-      "towns": [
-        "London"
-      ],
-      "routes": [
-        "Skilled Worker"
-      ],
-      "maxItems": 5
-    }
-  },
-  {
     "name": "check_visa_processing_times",
     "actor": "kdata-works~visa-processing-times-canada-us-uk",
     "keys": [
@@ -87,6 +61,9 @@ const cases = [
       "maxItems": 5
     }
   }
+];
+const pausedNames = [
+  "search_uk_visa_sponsors"
 ];
 const indexPath = fileURLToPath(new URL("./index.js", import.meta.url));
 
@@ -112,7 +89,7 @@ let toolCount;
 try {
   await offline.client.connect(offline.transport, { timeout: 5000 });
   assert.equal(offline.client.getServerVersion()?.name, serverName);
-  assert.equal(offline.client.getServerVersion()?.version, "1.0.0");
+  assert.equal(offline.client.getServerVersion()?.version, "1.0.1");
 
   const { tools } = await offline.client.listTools();
   toolCount = tools.length;
@@ -137,9 +114,26 @@ try {
     })),
   );
 
-  const missingToken = await offline.client.callTool({ name: cases[0].name });
-  assert.equal(missingToken.isError, true);
-  assert.match(missingToken.content[0].text, /Missing APIFY_TOKEN/);
+  assert.equal(catalog.status, cases.length ? "partial" : "paused");
+  assert.match(catalog.notice, /paused/);
+  if (!cases.length) assert.equal(catalog.requiresEnv, null);
+  const readme = readFileSync(new URL("./README.md", import.meta.url), "utf8");
+  for (const { name, actor } of cases) {
+    assert.ok(readme.includes(name));
+    assert.ok(readme.includes(actor.replace("~", "/")));
+    const missingToken = await offline.client.callTool({ name });
+    assert.equal(missingToken.isError, true);
+    assert.match(missingToken.content[0].text, /Missing APIFY_TOKEN/);
+  }
+  for (const name of pausedNames) {
+    assert.ok(!readme.includes(name));
+    const cached = await offline.client.callTool({ name });
+    assert.equal(cached.isError, true);
+    assert.match(cached.content[0].text, /paused/);
+  }
+  const unknown = await offline.client.callTool({ name: "unregistered_search" });
+  assert.equal(unknown.isError, true);
+  assert.match(unknown.content[0].text, /Unknown tool/);
 } finally {
   await offline.client.close();
 }
@@ -156,6 +150,11 @@ const mocked = connect({ APIFY_TOKEN: "smoke-test-placeholder" }, [
 ]);
 try {
   await mocked.client.connect(mocked.transport, { timeout: 5000 });
+  for (const name of pausedNames) {
+    const cached = await mocked.client.callTool({ name });
+    assert.equal(cached.isError, true);
+    assert.match(cached.content[0].text, /paused/);
+  }
   for (const { name, actor, args } of cases) {
     const result = parseResult(await mocked.client.callTool({ name, arguments: args }));
     assert.deepEqual(result, {
@@ -172,4 +171,17 @@ try {
   await mocked.client.close();
 }
 
-console.log(`SMOKE PASS: ${serverName} v1.0.0 | tools=${toolCount}`);
+if (process.argv.includes("--verify-public")) {
+  for (const { actor } of cases) {
+    const response = await fetch(`https://api.apify.com/v2/acts/${actor}`, {
+      signal: AbortSignal.timeout(10000),
+    });
+    assert.equal(response.status, 200, `Metadata unavailable for ${actor}`);
+    const { data } = await response.json();
+    assert.equal(data.isPublic, true, actor);
+    assert.equal(`${data.username}~${data.name}`, actor);
+  }
+  console.log(`Verified ${cases.length} public Actor endpoints`);
+}
+
+console.log(`SMOKE PASS: ${serverName} | tools=${toolCount} active=${cases.length} paused=${pausedNames.length}`);

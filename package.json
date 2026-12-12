@@ -1,7 +1,7 @@
 {
   "name": "us-uk-visa-sponsors-mcp-server",
-  "version": "1.0.0",
-  "description": "MCP server for US H-1B sponsor filings and salaries, UK licensed visa sponsors, and Canada, US and UK processing times via Apify.",
+  "version": "1.0.1",
+  "description": "Search US H-1B filings and look up published processing times in the US, UK and Canada.",
   "type": "module",
   "main": "index.js",
   "bin": {
@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node test_smoke.js"
+    "test": "node test_smoke.js",
+    "test:public": "node test_smoke.js --verify-public"
   },
   "keywords": [
     "mcp",

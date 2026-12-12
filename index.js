@@ -138,106 +138,6 @@ const ACTOR_TOOLS = [
     }
   },
   {
-    "name": "search_uk_visa_sponsors",
-    "actor": "kdata-works~uk-visa-sponsors-register-scraper",
-    "description": "Search official UK licensed worker and student sponsor registers by town, route, rating or name.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "register": {
-          "title": "Register",
-          "description": "workers = Worker and Temporary Worker sponsors (Skilled Worker etc.). students = Student and Child Student sponsors.",
-          "type": "string",
-          "enum": [
-            "workers",
-            "students"
-          ],
-          "default": "workers"
-        },
-        "towns": {
-          "title": "Towns",
-          "description": "Town/city names, any of them matches. e.g. London, Manchester. Case-insensitive.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "counties": {
-          "title": "Counties",
-          "description": "Exact county names as in the register, e.g. Surrey, Greater London. Workers register only.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "routes": {
-          "title": "Routes",
-          "description": "Part of a route name, any of them matches. e.g. Skilled Worker, Global Business Mobility, Creative Worker, Charity Worker.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "ratings": {
-          "title": "Ratings",
-          "description": "Exact rating: A, B, Provisional, A (Premium), A (SME+). Workers register only.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "nameKeywords": {
-          "title": "Name contains",
-          "description": "Any keyword is enough, e.g. architects, hotel, build.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "onlyNew": {
-          "title": "Only new since last run",
-          "description": "Output only sponsors that were not in the previous run's snapshot. The first run has no snapshot, so it returns everything as new.",
-          "type": "boolean",
-          "default": false
-        },
-        "includeRemoved": {
-          "title": "Also output removed sponsors",
-          "description": "Adds sponsors that dropped off the register since the last run, with changeType 'removed'. Removed rows carry name and town only.",
-          "type": "boolean",
-          "default": false
-        },
-        "trackChanges": {
-          "title": "Track changes between runs",
-          "description": "Saves a snapshot after each run and adds changeType new / existing to every item.",
-          "type": "boolean",
-          "default": true
-        },
-        "matchCompaniesHouse": {
-          "title": "Match to Companies House",
-          "description": "Adds companyNumber, sicCodes and incorporationDate when the normalised name matches a Companies House company exactly. Otherwise null. Slower: 1 second per sponsor.",
-          "type": "boolean",
-          "default": false
-        },
-        "maxCompaniesHouseLookups": {
-          "title": "Max Companies House lookups",
-          "description": "Cap on Companies House calls per run.",
-          "type": "integer",
-          "default": 300,
-          "minimum": 1,
-          "maximum": 1000
-        },
-        "maxItems": {
-          "title": "Max sponsors",
-          "description": "Stop after this many items (you pay per item).",
-          "type": "integer",
-          "default": 1000,
-          "minimum": 1,
-          "maximum": 1000000
-        }
-      }
-    }
-  },
-  {
     "name": "check_visa_processing_times",
     "actor": "kdata-works~visa-processing-times-canada-us-uk",
     "description": "Get published processing times from Canada IRCC, US Department of Labor and UK Visas and Immigration, with source and category filters.",
@@ -310,13 +210,16 @@ const ACTOR_TOOLS = [
     }
   }
 ];
-
 const TOOL_MAP = new Map(ACTOR_TOOLS.map((t) => [t.name, t]));
+const PAUSED = new Set([
+  "search_uk_visa_sponsors"
+]);
+const NOTICE = "UK visa sponsor register searches are paused. Use only the searches in this catalog.";
 
 const server = new Server(
   {
     name: "us-uk-visa-sponsors-mcp-server",
-    version: "1.0.0",
+    version: "1.0.1",
   },
   {
     capabilities: {
@@ -331,7 +234,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       {
         name: "list_visa_tools",
         description:
-          "List the Apify Actors exposed by this server, their store links, and setup instructions.",
+          "Show this release’s available data tools and service status. " + NOTICE,
         inputSchema: { type: "object", properties: {} },
       },
       ...ACTOR_TOOLS.map(({ name, description, inputSchema }) => ({
@@ -361,8 +264,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             {
               provider: "kdata-works",
               storefront: "https://apify.com/kdata-works",
-              freeTier: "Apify's free plan includes $5/month in platform credits.",
-              requiresEnv: "APIFY_TOKEN (get one free at https://console.apify.com/settings/integrations)",
+              status: "partial",
+              notice: NOTICE,
+              requiresEnv: "APIFY_TOKEN for data queries only",
               tools: catalog,
             },
             null,
@@ -370,6 +274,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           ),
         },
       ],
+    };
+  }
+
+  if (PAUSED.has(name)) {
+    return {
+      isError: true,
+      content: [{ type: "text", text: `This search is paused. Refresh your tool list or call list_visa_tools.` }],
     };
   }
 
@@ -390,7 +301,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           type: "text",
           text:
             `Missing APIFY_TOKEN environment variable.\n` +
-            `1. Get a free API token ($5/mo free credit) at https://console.apify.com/settings/integrations\n` +
+            `1. Get an Apify API token at https://console.apify.com/settings/integrations\n` +
             `2. Set APIFY_TOKEN in your MCP client config.\n` +
             `Actor page: https://apify.com/${def.actor.replace("~", "/")}`,
         },

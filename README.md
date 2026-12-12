@@ -1,17 +1,18 @@
 # us-uk-visa-sponsors-mcp-server
 
-An open-source **Model Context Protocol (MCP)** server with **3 data tools** powered by [kdata-works on Apify](https://apify.com/kdata-works).
+An open-source **Model Context Protocol (MCP)** server with **2 data tools** powered by [kdata-works on Apify](https://apify.com/kdata-works).
 
-MCP server for US H-1B sponsor filings and salaries, UK licensed visa sponsors, and Canada, US and UK processing times via Apify.
+Search US H-1B filings and look up published processing times in the US, UK and Canada.
 
-The Apify free plan includes **$5/month in platform credits**. Actor pricing varies by run. [Apify pricing](https://apify.com/pricing)
+**Limited availability.** UK visa sponsor register searches are paused. Use only the searches in this catalog.
+
+Data queries may incur Apify charges. [Apify pricing](https://apify.com/pricing)
 
 ## Included MCP Tools
 
 | MCP Tool | Apify Actor | What It Does |
 |---|---|---|
 | `search_us_h1b_sponsors` | `kdata-works/us-h1b-visa-sponsors-salaries-lca` | Search public US DOL LCA disclosures for sponsoring employers, salaries or individual cases by filing period, employer, occupation or worksite. |
-| `search_uk_visa_sponsors` | `kdata-works/uk-visa-sponsors-register-scraper` | Search official UK licensed worker and student sponsor registers by town, route, rating or name. |
 | `check_visa_processing_times` | `kdata-works/visa-processing-times-canada-us-uk` | Get published processing times from Canada IRCC, US Department of Labor and UK Visas and Immigration, with source and category filters. |
 | `list_visa_tools` | — | Lists tools, Actor store URLs and setup instructions without an API token. |
 
@@ -33,14 +34,14 @@ For a quick trial, pass the following arguments to `search_us_h1b_sponsors`.
 
 ## Quick Start
 
-### 1. Get a free Apify API token
-Sign up or log in at [Apify Console → Integrations](https://console.apify.com/settings/integrations) (**$5/month free credit included**).
+### 1. Configure Apify for data queries
+Sign up or log in at [Apify Console → Integrations](https://console.apify.com/settings/integrations).
 
 ### 2. Add to Claude Desktop / Cursor / Claude Code
 
 Use a local copy by setting the server command to `node` and its first argument to the absolute path to `index.js`. Run `npm install` in that copy first and set `APIFY_TOKEN` in the client configuration.
 
-Once the GitHub repository is published, you can use this configuration.
+Use the latest repository version and refresh the MCP tool list after upgrading.
 
 ```json
 {
@@ -56,7 +57,7 @@ Once the GitHub repository is published, you can use this configuration.
 }
 ```
 
-After publication, you can also clone the repository and run it locally.
+You can also clone the repository and run it locally.
 
 ```bash
 git clone https://github.com/Minjuuuun/us-uk-visa-sponsors-mcp-server.git
@@ -71,7 +72,7 @@ APIFY_TOKEN=your_token npm start
 {
   "mcpServers": {
     "us-uk-visa-sponsors-remote": {
-      "url": "https://mcp.apify.com?actors=kdata-works/us-h1b-visa-sponsors-salaries-lca,kdata-works/uk-visa-sponsors-register-scraper,kdata-works/visa-processing-times-canada-us-uk",
+      "url": "https://mcp.apify.com?actors=kdata-works/us-h1b-visa-sponsors-salaries-lca,kdata-works/visa-processing-times-canada-us-uk",
       "headers": {
         "Authorization": "Bearer ${APIFY_TOKEN}"
       }
@@ -97,6 +98,8 @@ The badge links to the server's Glama listing when it becomes available. Use [MC
 ## Smoke test
 
 Run `npm install` and `node test_smoke.js`. The test starts a local MCP process over stdio and checks initialization, tool schemas, the catalog, and request forwarding with a simulated Apify response. It uses no Apify credentials or credits.
+
+Run `npm run test:public` to check each listed Actor against the public, unauthenticated Apify metadata endpoint. This check does not run any Actor.
 
 ## License
 MIT
