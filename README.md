@@ -103,3 +103,9 @@ Run `npm run test:public` to check each listed Actor against the public, unauthe
 
 ## License
 MIT
+
+## Public references during the pause
+
+These links open public directories or official registers for manual checks. Coverage and dates vary. The status command returns the same links without sending your search to a third party.
+
+- [UK visa sponsors](https://minjuuuun.github.io/uk-visa-sponsors-directory/)

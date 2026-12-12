@@ -89,7 +89,7 @@ let toolCount;
 try {
   await offline.client.connect(offline.transport, { timeout: 5000 });
   assert.equal(offline.client.getServerVersion()?.name, serverName);
-  assert.equal(offline.client.getServerVersion()?.version, "1.0.1");
+  assert.equal(offline.client.getServerVersion()?.version, "1.0.2");
 
   const { tools } = await offline.client.listTools();
   toolCount = tools.length;
@@ -115,9 +115,15 @@ try {
   );
 
   assert.equal(catalog.status, cases.length ? "partial" : "paused");
-  assert.match(catalog.notice, /paused/);
-  if (!cases.length) assert.equal(catalog.requiresEnv, null);
   const readme = readFileSync(new URL("./README.md", import.meta.url), "utf8");
+  assert.match(catalog.notice, /paused/);
+  assert.deepEqual(Object.keys(catalog.publicReferences).sort(), [...pausedNames].sort());
+  for (const name of pausedNames) {
+    const alt = catalog.publicReferences[name];
+    assert.equal(new URL(alt.url).protocol, "https:");
+    assert.ok(readme.includes(alt.url));
+  }
+  if (!cases.length) assert.equal(catalog.requiresEnv, null);
   for (const { name, actor } of cases) {
     assert.ok(readme.includes(name));
     assert.ok(readme.includes(actor.replace("~", "/")));
@@ -130,6 +136,7 @@ try {
     const cached = await offline.client.callTool({ name });
     assert.equal(cached.isError, true);
     assert.match(cached.content[0].text, /paused/);
+    assert.ok(cached.content[0].text.includes(catalog.publicReferences[name].url));
   }
   const unknown = await offline.client.callTool({ name: "unregistered_search" });
   assert.equal(unknown.isError, true);

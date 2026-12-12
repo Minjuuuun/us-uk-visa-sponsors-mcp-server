@@ -214,12 +214,18 @@ const TOOL_MAP = new Map(ACTOR_TOOLS.map((t) => [t.name, t]));
 const PAUSED = new Set([
   "search_uk_visa_sponsors"
 ]);
+const PUBLIC_LINKS = {
+  "search_uk_visa_sponsors": {
+    "name": "UK visa sponsors",
+    "url": "https://minjuuuun.github.io/uk-visa-sponsors-directory/"
+  }
+};
 const NOTICE = "UK visa sponsor register searches are paused. Use only the searches in this catalog.";
 
 const server = new Server(
   {
     name: "us-uk-visa-sponsors-mcp-server",
-    version: "1.0.1",
+    version: "1.0.2",
   },
   {
     capabilities: {
@@ -266,6 +272,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               storefront: "https://apify.com/kdata-works",
               status: "partial",
               notice: NOTICE,
+              publicReferences: PUBLIC_LINKS,
               requiresEnv: "APIFY_TOKEN for data queries only",
               tools: catalog,
             },
@@ -280,7 +287,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (PAUSED.has(name)) {
     return {
       isError: true,
-      content: [{ type: "text", text: `This search is paused. Refresh your tool list or call list_visa_tools.` }],
+      content: [{ type: "text", text: `This search is paused. Public reference for manual lookup (coverage may vary): ${PUBLIC_LINKS[name].url} . Refresh your tool list or call list_visa_tools.` }],
     };
   }
 
